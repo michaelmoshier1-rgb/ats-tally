@@ -29,6 +29,7 @@ jobs:
       - name: Price NBA games, lock and grade bets
         env:
           TZ: America/New_York
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}   # phone push for each new bet (blank = off)
         run: python nba.py
       - name: Save
         run: |
