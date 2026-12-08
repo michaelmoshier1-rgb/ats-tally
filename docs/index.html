@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ATS Tally">
+<title>ATS Tally</title>
+<style>
+:root{--bg:#000;--card:#121214;--card2:#1a1a1d;--line:#26262a;--text:#f2f2f4;--muted:#8a8a8e;
+  --gold:#ffd60a;--aqua:#40e0d0;--green:#00c805;--red:#ff5000}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding-bottom:40px}
+header{padding:18px 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:900px;margin:0 auto}
+.logo{font-size:30px;font-weight:900;letter-spacing:-.5px;line-height:1}
+.logo .a{color:var(--gold);text-shadow:0 0 10px rgba(255,214,10,.55)}
+.meta{color:var(--muted);font-size:12px;text-align:right;line-height:1.6}
+.meta b{color:var(--text);font-weight:600}
+nav{display:flex;gap:8px;align-items:center;max-width:900px;margin:10px auto 0;padding:0 12px 6px}
+nav button{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 6px;font:600 13px inherit;font-family:inherit;cursor:pointer}
+nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4;font-weight:800}
+main{padding:6px 12px 0;max-width:900px;margin:0 auto}
+.sec{color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin:22px 4px 8px}
+.sec:first-child{margin-top:6px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.up{color:var(--green)}.down{color:var(--red)}.flat{color:var(--gold)}.mut{color:var(--muted)}
+.big{font-size:34px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.kpi{background:var(--card2);border-radius:10px;padding:9px 10px}.kpi .l{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.kpi .v{font-size:17px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+svg text{fill:var(--muted);font-size:10.5px;font-family:inherit}
+table.t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;table-layout:fixed}
+table.t th{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;text-align:right;padding:8px 4px;border-bottom:1px solid var(--line)}
+table.t td{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.t th.l,table.t td.l{text-align:left}table.t tr:last-child td{border-bottom:0}
+details.wk{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+details.wk>summary{list-style:none;cursor:pointer;padding:13px 16px;display:flex;align-items:center;gap:10px}
+details.wk>summary::-webkit-details-marker{display:none}
+details.wk .t{font-size:15px;font-weight:700;flex:1}details.wk .s{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+details.wk .chev{color:var(--muted);font-size:18px;transition:transform .15s}details.wk[open] .chev{transform:rotate(90deg)}
+details.wk.open{border-color:rgba(255,214,10,.55)}details.wk.open .t{color:var(--gold)}
+.bets{padding:0 10px 8px}
+.bet{display:flex;align-items:center;gap:10px;padding:10px 6px;border-top:1px solid var(--line)}
+.bet:first-child{border-top:0}
+.bet .who{flex:1;min-width:0}
+.bet .mu{font-size:14px;font-weight:700;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.bet .mu .at{color:var(--muted);font-weight:600;margin:0 2px}
+.lg{width:16px;height:16px;object-fit:contain;vertical-align:-3px}
+.bet .why{color:var(--muted);font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bet .pk{text-align:right;white-space:nowrap}
+.bet .pk .b{color:var(--gold);font-weight:800;font-size:14px}
+.bet .pk .r{font-size:12px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);font-size:13px;padding:10px 4px}
+.sortb{display:flex;gap:6px;margin:0 2px 8px}.sortb button{background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font:600 12px inherit;font-family:inherit;cursor:pointer}
+.sortb button.on{color:#000;background:#f2f2f4;border-color:#f2f2f4}
+.legend{color:var(--muted);font-size:12px;line-height:1.5;margin:8px 4px 0}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.big{font-size:30px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="a">ATS</span> Tally</div>
+  <div class="meta" id="meta">Loading…</div>
+</header>
+<nav id="tabs"><button data-t="res">Results</button><button data-t="log">Bet Log</button><button data-t="rate">Ratings</button></nav>
+<main id="main"></main>
+<script>
+/* ATS Tally: NFL spreads from a running against-the-spread tally per team.
+   After every final game, each team gets:
+     spread tally  += (its point margin + its spread)      e.g. Lions +1.5 win by 3  ->  +4.5, Bears -4.5
+     ATS record    += +1 cover / -1 no cover / 0 push
+   Bets (made before each game from the tallies going into it):
+     TAKE a team  when its tally is negative and its ATS record is positive
+     FADE a team  (bet its opponent) when its tally is positive and its ATS record is negative
+   If the signals in a game point at both teams, no bet. If both point at the same team, one bet.
+   A team at exactly 0 on its tally or its ATS record is never bet on that game (no signal from it, and no bet on it by fading its opponent).
+   Lines: DraftKings' closing spread (Cukey records it), so tallies and grades use the number at kickoff.
+   Upcoming games show the current line. 1 unit a bet at the closing price. Data: Cukey's recorded NFL games. */
+const SPORT = 'nfl', SEASON_START = '2026-09-01', WEEK1 = '2026-09-08';   // week 1 = the week starting Tue Sep 8
+const SRC = m => `https://raw.githubusercontent.com/michaelmoshier1-rgb/cukey/main/data/games/${SPORT}/${m}.json?t=${Math.floor(Date.now() / 3e5)}`;
+let TAB = (() => { try { return localStorage.getItem('ats_tab') || 'res'; } catch (e) { return 'res'; } })();
+let SORT = 'tally', D = null;
+
+const am = p => p == null ? '' : (p > 0 ? '+' + Math.round(p) : String(Math.round(p)));
+const sgn = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const ln = v => v == 0 ? 'PK' : (v > 0 ? '+' : '−') + Math.abs(v);
+const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
+const win = p => p > 0 ? p / 100 : 100 / -p;
+const logo = u => u ? `<img class="lg" src="${u}" alt="" loading="lazy">` : '';
+const weekOf = s => Math.floor((new Date(s.slice(0, 10) + 'T12:00') - new Date(WEEK1 + 'T00:00')) / (7 * 864e5)) + 1;
+const tm = s => new Date(s).toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+
+function months() {
+  const out = [], now = new Date(); let d = new Date(SEASON_START + 'T12:00');
+  while (d <= new Date(now.getFullYear(), now.getMonth() + 1, 28)) {
+    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); d = new Date(d.getFullYear(), d.getMonth() + 1, 15); }
+  return out;
+}
+function lineOf(g) {   // [home spread, home price, away price]: the close once it exists, else the latest line we've seen
+  const c = (g.close || {}).spread;
+  if (c && c[0] != null) return {l: c, final: true};
+  const s = (g.snaps || [])[g.snaps ? g.snaps.length - 1 : 0];
+  return s && s[1] != null ? {l: [s[1], s[2], s[3]], final: false} : null;
+}
+
+function build(games) {
+  const T = {}, team = t => T[t.abbr] || (T[t.abbr] = {abbr: t.abbr, name: t.short || t.name, logo: t.logo, tally: 0, w: 0, l: 0, p: 0, g: 0});
+  const bets = [];
+  for (const g of games) {
+    const L = lineOf(g); if (!L) continue;
+    const H = team(g.home), A = team(g.away), hs = L.l[0];
+    const sig = [];   // [team bet on, reason]
+    for (const [me, op] of [[H, A], [A, H]]) {
+      const rec = me.w - me.l;
+      if (me.tally < 0 && rec > 0) sig.push([me, `Take ${me.abbr}: tally ${sgn(me.tally)}, ATS ${me.w}-${me.l}${me.p ? '-' + me.p : ''}`]);
+      else if (me.tally > 0 && rec < 0) sig.push([op, `Fade ${me.abbr}: tally ${sgn(me.tally)}, ATS ${me.w}-${me.l}${me.p ? '-' + me.p : ''}`]);
+    }
+    const zero = t => t.tally === 0 || t.w - t.l === 0;      // a team at 0 on either metric is never bet that game
+    const sides = new Set(sig.map(s => s[0].abbr));
+    if ([...sides].some(ab => zero(ab === H.abbr ? H : A))) sides.clear();
+    const done = g.state === 'final' && g.result && g.result.hs != null && L.final;
+    if (sides.size === 1) {
+      const pick = sig[0][0], home = pick === H, line = home ? hs : -hs, price = home ? L.l[1] : L.l[2];
+      const b = {g, week: weekOf(g.start), pick, home, line, price: price ?? -110, why: sig.map(s => s[1]).join(' · '), result: 'open', u: null};
+      if (done) { const cov = (g.result.hs - g.result.as + hs) * (home ? 1 : -1);
+        b.result = cov > 0 ? 'win' : cov < 0 ? 'loss' : 'push'; b.u = cov > 0 ? win(b.price) : cov < 0 ? -1 : 0; }
+      else if (g.state !== 'pre') b.result = 'live';
+      bets.push(b);
+    }
+    if (done) {   // update both teams after the game, from the closing line
+      const cov = g.result.hs - g.result.as + hs;
+      H.tally += cov; A.tally -= cov; H.g++; A.g++;
+      if (cov > 0) { H.w++; A.l++; } else if (cov < 0) { H.l++; A.w++; } else { H.p++; A.p++; }
+    }
+  }
+  return {teams: Object.values(T).filter(t => t.g), bets};
+}
+
+function summ(bs) { const s = {w: 0, l: 0, p: 0, u: 0, n: 0};
+  for (const b of bs) if (b.u != null) { s.n++; s.u += b.u; s[b.result === 'win' ? 'w' : b.result === 'loss' ? 'l' : 'p']++; } return s; }
+const recTxt = s => `${s.w}-${s.l}${s.p ? '-' + s.p : ''}`;
+
+function chart(bs) {   // cumulative units, one point per graded bet
+  const pts = [0]; for (const b of bs) if (b.u != null) pts.push(pts[pts.length - 1] + b.u);
+  if (pts.length < 2) return '';
+  const W = 600, H = 170, L = 34, R = 8, T = 10, B = 18, lo = Math.min(0, ...pts), hi = Math.max(0, ...pts), pad = Math.max(1, (hi - lo) * .1);
+  const x = i => L + (W - L - R) * i / (pts.length - 1), y = v => T + (H - T - B) * (1 - (v - lo + pad) / (hi - lo + 2 * pad));
+  const step = Math.max(1, Math.ceil((hi - lo + 2 * pad) / 4));
+  let g = '';
+  for (let v = Math.ceil((lo - pad) / step) * step; v <= hi + pad; v += step)
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#555' : '#222'}" ${v === 0 ? 'stroke-dasharray="2 5"' : ''}/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${v > 0 ? '+' : ''}${v}u</text>`;
+  const last = pts[pts.length - 1], c = last > 0 ? 'var(--green)' : last < 0 ? 'var(--red)' : 'var(--gold)';
+  g += `<path d="${pts.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>`;
+  g += `<circle cx="${x(pts.length - 1)}" cy="${y(last)}" r="4" fill="${c}"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:12px">${g}</svg>`;
+}
+
+function resultsHTML() {
+  const bs = D.bets, s = summ(bs), open = bs.filter(b => b.u == null).length;
+  const roi = s.n ? s.u / s.n * 100 : 0, pct = s.w + s.l ? s.w / (s.w + s.l) * 100 : 0;
+  const weeks = {}; for (const b of bs) (weeks[b.week] = weeks[b.week] || []).push(b);
+  const rows = Object.keys(weeks).map(Number).sort((a, b) => b - a).map(w => { const x = summ(weeks[w]), o = weeks[w].length - x.n;
+    return `<tr><td class="l">Week ${w}</td><td>${x.n ? recTxt(x) : '—'}${o ? ` <span class="mut">+${o} open</span>` : ''}</td><td class="${cls(x.u)}">${x.n ? sgn(x.u, 2) + 'u' : '—'}</td></tr>`; }).join('');
+  return `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px">
+      <div><div class="mut" style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">NFL ATS · season</div>
+        <div class="big ${cls(s.u)}">${sgn(s.u, 2)}u</div></div>
+      <div style="text-align:right"><div class="big" style="color:#fff">${recTxt(s)}</div><div class="mut" style="font-size:12px">${open ? open + ' open' : 'no open bets'}</div></div></div>
+    <div class="kpis"><div class="kpi"><div class="l">Record</div><div class="v">${recTxt(s)}</div></div>
+      <div class="kpi"><div class="l">Win %</div><div class="v">${s.w + s.l ? pct.toFixed(1) + '%' : '—'}</div></div>
+      <div class="kpi"><div class="l">Units</div><div class="v ${cls(s.u)}">${sgn(s.u, 2)}</div></div>
+      <div class="kpi"><div class="l">ROI</div><div class="v ${cls(roi)}">${s.n ? sgn(roi, 1) + '%' : '—'}</div></div></div>
+    ${chart(bs)}</div>
+    <div class="sec">By week</div><div class="panel" style="padding:4px 14px"><table class="t"><colgroup><col style="width:40%"><col style="width:35%"><col style="width:25%"></colgroup>
+      <tr><th class="l">Week</th><th>Record</th><th>Units</th></tr>${rows || '<tr><td class="l mut" colspan="3">No bets yet.</td></tr>'}</table></div>`;
+}
+
+function betRow(b) {
+  const g = b.g, mu = `${logo(g.away.logo)}${g.away.abbr}<span class="at">@</span>${logo(g.home.logo)}${g.home.abbr}`;
+  const r = b.result === 'open' ? '<span class="flat">Open</span>' : b.result === 'live' ? '<span class="flat">Live</span>'
+    : `<span class="${cls(b.u)}">${b.result === 'win' ? 'W' : b.result === 'loss' ? 'L' : 'P'} ${sgn(b.u, 2)}u</span>`;
+  return `<div class="bet"><div class="who"><div class="mu">${mu}</div><div class="why">${tm(g.start)} · ${b.why}</div></div>
+    <div class="pk"><div class="b">${b.pick.abbr} ${ln(b.line)} <span style="color:#fff;font-weight:700">${am(b.price)}</span></div><div class="r">${r}</div></div></div>`;
+}
+function logHTML() {
+  const weeks = {}; for (const b of D.bets) (weeks[b.week] = weeks[b.week] || []).push(b);
+  const ks = Object.keys(weeks).map(Number).sort((a, b) => b - a);
+  if (!ks.length) return '<div class="empty">No bets yet.</div>';
+  return ks.map((w, i) => { const bs = weeks[w].sort((a, b) => a.g.start.localeCompare(b.g.start)), s = summ(bs), open = bs.some(b => b.u == null);
+    return `<details class="wk${open ? ' open' : ''}" ${i === 0 ? 'open' : ''}><summary><span class="t">Week ${w}${open ? ' · open bets' : ''}</span>
+      <span class="s ${s.n ? cls(s.u) : 'mut'}">${s.n ? recTxt(s) + ' · ' + sgn(s.u, 2) + 'u' : bs.length + ' bets'}</span><span class="chev">›</span></summary>
+      <div class="bets">${bs.map(betRow).join('')}</div></details>`; }).join('') +
+    `<div class="legend">Lines are DraftKings' closing spread; open bets show the current line until kickoff. 1 unit a bet.</div>`;
+}
+
+function rateHTML() {
+  const ts = D.teams.slice().sort(SORT === 'tally' ? (a, b) => b.tally - a.tally || (b.w - b.l) - (a.w - a.l)
+                                                    : (a, b) => (b.w - b.l) - (a.w - a.l) || b.tally - a.tally);
+  return `<div class="sortb"><button data-s="tally" class="${SORT === 'tally' ? 'on' : ''}">Sort by spread tally</button><button data-s="ats" class="${SORT === 'ats' ? 'on' : ''}">Sort by ATS record</button></div>
+    <div class="panel" style="padding:4px 12px"><table class="t"><colgroup><col style="width:10%"><col style="width:36%"><col style="width:27%"><col style="width:27%"></colgroup>
+    <tr><th class="l">#</th><th class="l">Team</th><th>Spread tally</th><th>ATS</th></tr>
+    ${ts.map((t, i) => { const r = t.w - t.l; return `<tr><td class="l mut">${i + 1}</td><td class="l" style="font-weight:700">${logo(t.logo)} ${t.abbr}</td>
+      <td class="${cls(t.tally)}" style="font-weight:700">${sgn(t.tally)}</td>
+      <td><span class="${cls(r)}" style="font-weight:700">${r > 0 ? '+' : ''}${r}</span> <span class="mut">(${t.w}-${t.l}${t.p ? '-' + t.p : ''})</span></td></tr>`; }).join('')}</table></div>
+    <div class="legend">Spread tally: every game's point margin plus the team's closing spread, added up. ATS: +1 a cover, −1 a miss, 0 a push.
+      Bets: take a team with a negative tally and a winning ATS record; fade a team with a positive tally and a losing ATS record. Never on a team at 0 on either.</div>`;
+}
+
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
+  const m = document.getElementById('main');
+  if (!D) { m.innerHTML = '<div class="empty">Loading…</div>'; return; }
+  m.innerHTML = TAB === 'log' ? logHTML() : TAB === 'rate' ? rateHTML() : resultsHTML();
+  m.querySelectorAll('.sortb button').forEach(b => b.onclick = () => { SORT = b.dataset.s; render(); });
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; try { localStorage.setItem('ats_tab', TAB); } catch (e) {} render(); window.scrollTo(0, 0); });
+
+async function load() {
+  const parts = await Promise.all(months().map(m => fetch(SRC(m)).then(r => r.ok ? r.json() : {}).catch(() => ({}))));
+  const games = parts.flatMap(p => Object.values(p || {})).filter(g => g && g.start >= SEASON_START).sort((a, b) => a.start.localeCompare(b.start));
+  D = build(games);
+  const s = summ(D.bets);
+  document.getElementById('meta').innerHTML = `Updated <b>${new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</b><br>Season <b>${recTxt(s)}</b> <b class="${cls(s.u)}">${sgn(s.u, 2)}u</b>`;
+  render();
+}
+render(); load(); setInterval(load, 15 * 60 * 1000);
+</script>
+</body>
+</html>
