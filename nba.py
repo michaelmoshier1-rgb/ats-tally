@@ -35,7 +35,7 @@ ET = ZoneInfo("America/New_York")
 SP = "nba"
 SEASON_START = "2026-10-01"
 VALUE = 2.0          # points of value left at the close
-MIN_GAMES = 4        # both teams
+MIN_GAMES = 10       # both teams (the tested rule: 4-9 games lost)
 LOCK_MIN = 20        # lock at the last 15-minute scan before tip (tip within this many minutes)
 OUT = os.path.join(HERE, "docs", "nba.json")
 
