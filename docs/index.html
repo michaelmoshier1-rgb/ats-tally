@@ -32,8 +32,8 @@ main{padding:6px 12px 0;max-width:900px;margin:0 auto}
 .kpi .v{font-size:17px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
 svg text{fill:var(--muted);font-size:10.5px;font-family:inherit}
 table.t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;table-layout:fixed}
-table.t th{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;text-align:right;padding:8px 4px;border-bottom:1px solid var(--line)}
-table.t td{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.t th{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;text-align:right;padding:8px 2px;border-bottom:1px solid var(--line)}
+table.t td{text-align:right;padding:9px 2px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.t th.l,table.t td.l{text-align:left}table.t tr:last-child td{border-bottom:0}
 details.wk{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
 details.wk>summary{list-style:none;cursor:pointer;padding:13px 16px;display:flex;align-items:center;gap:10px}
@@ -87,7 +87,8 @@ details.day.dup{border-color:var(--green)}details.day.ddn{border-color:var(--red
 .blt th.l,.blt td.l{text-align:left}
 .blt th:first-child,.blt td:first-child{padding-left:14px}
 .blt th:nth-child(1){width:27%}.blt th:nth-child(2){width:37%}.blt th:nth-child(3){width:17%}.blt th:nth-child(4){width:19%}
-.blt td.bc{white-space:nowrap}.blt tr.bl td{height:34px;vertical-align:middle;border-bottom:2px solid var(--card)}
+.blt td.bc{white-space:nowrap}
+.blt.up4 th:nth-child(1){width:23%}.blt.up4 th:nth-child(2){width:37%}.blt.up4 th:nth-child(3){width:16%}.blt.up4 th:nth-child(4){width:24%}.blt tr.bl td{height:34px;vertical-align:middle;border-bottom:2px solid var(--card)}
 .blt .tm2,.blt .tv{display:block;font-size:10px;color:var(--muted);font-weight:500;margin-top:1px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .blt td.bc .bt{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip;color:var(--gold);font-weight:700;font-size:13px}
 tr.bl.p td{background:rgba(255,214,10,.07)}tr.bl.r-win td{background:rgba(0,200,5,.13)}tr.bl.r-loss td{background:rgba(255,80,0,.13)}tr.bl.r-push td{background:rgba(255,255,255,.05)}
@@ -107,29 +108,15 @@ tr.bl.r-win td.bc .bt{color:var(--green)}tr.bl.r-loss td.bc .bt{color:var(--red)
 <nav id="tabs"><button data-t="res">Results</button><button data-t="log">Bet Log</button><button data-t="rate">Ratings</button></nav>
 <main id="main"></main>
 <script>
-/* ATS Tally: NFL, NBA, NCAAF and NCAAB spreads from a running against-the-spread tally per team (each sport separate).
-   After every final game, each team gets:
-     spread tally  += (its point margin + its spread)      e.g. Lions +1.5 win by 3  ->  +4.5, Bears -4.5
-     ATS record    += +1 cover / -1 no cover / 0 push
-   Bets (made before each game from the tallies going into it):
-     TAKE a team  when its tally is negative and its ATS record is positive
-     FADE a team  (bet its opponent) when its tally is positive and its ATS record is negative
-   If the signals in a game point at both teams, no bet. If both point at the same team, one bet.
-   A team at exactly 0 on its tally or its ATS record is never bet on that game.
-   Lines: DraftKings' closing spread (Cukey records it), so tallies and grades use the number at tip/kickoff; games
-   with no line don't count. Upcoming games show the current line. 1 unit a bet at the closing price.
-   Data: Cukey's recorded games (read straight from the cukey repo; nothing here writes anything). */
-const SPORTS = {
-  nfl:   {label: 'NFL',   start: '2026-09-01', week1: '2026-09-08'},   // football: grouped by week (Tue-Mon)
-  ncaaf: {label: 'NCAAF', start: '2026-08-20', week1: '2026-09-01'},   // Aug 29 = week 0
-  nba:   {label: 'NBA',   start: '2026-10-01'},
-  ncaab: {label: 'NCAAB', start: '2026-11-01'},
-};
-const SKEYS = ['nfl', 'nba', 'ncaaf', 'ncaab'];
-const SRC = (sp, m) => `https://raw.githubusercontent.com/michaelmoshier1-rgb/cukey/main/data/games/${sp}/${m}.json?t=${Math.floor(Date.now() / 3e5)}`;
+/* ATS Tally - NBA closing-line value. A GitHub workflow in this repo (nba.py, every 15 minutes) prices every NBA game
+   with Bet Slip's ratings (efficiency, Elo, luck, schedule, home court) and locks a bet at the last scan before tip when
+   our number shows 2+ points of value at the current line AND the line has moved toward our number since the opener.
+   1 unit at the locked price. This page only reads docs/nba.json. */
+const SPORTS = {nba: {label: 'NBA'}};
+const SKEYS = ['nba'];
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const kept = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
-let TAB = kept('ats_tab', 'res'), RNG = 'ALL', RESSP = null, LOGSP = kept('ats_logsp', 'all'), RATESP = kept('ats_ratesp', 'nfl'), SORT = 'tally', D = null;
+let TAB = kept('ats_tab', 'res'), RNG = 'ALL', RESSP = null, LOGSP = 'all', D = null, UP = [], RATE = [];
 const RANGES = ['1D', '1W', '1M', '3M', 'YTD', 'ALL'];
 
 const am = p => p == null ? '' : (p > 0 ? '+' + Math.round(p) : String(Math.round(p)));
@@ -142,63 +129,20 @@ const logo = u => u ? `<img class="lg" src="${u}" alt="" loading="lazy">` : '';
 const pad = n => String(n).padStart(2, '0');
 const etDate = s => s.slice(0, 10);
 const todayET = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const weekOf = (sp, s) => Math.floor((new Date(etDate(s) + 'T12:00') - new Date(SPORTS[sp].week1 + 'T00:00')) / (7 * 864e5)) + 1;
 const tm = s => new Date(s).toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
 const dayName = d => new Date(d + 'T12:00').toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'});
 const recTxt = s => `${s.w}-${s.l}${s.p ? '-' + s.p : ''}`;
 
-function months(sp) {
-  const out = [], now = new Date(); let d = new Date(SPORTS[sp].start + 'T12:00');
-  while (d <= new Date(now.getFullYear(), now.getMonth() + 1, 28)) {
-    out.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`); d = new Date(d.getFullYear(), d.getMonth() + 1, 15); }
-  return out;
+function fromJSON(x) {   // a bet from nba.json in the shape the tabs use
+  const u = x.units, why = `Fair ${ln(x.fair)} · opened ${ln(x.open)} · value ${x.value_open} → ${x.value} pts`;
+  return {sp: 'nba', g: {start: x.start, tv: x.tv, home: x.home, away: x.away}, date: x.date, pick: {abbr: x.pick}, line: x.line, price: x.price,
+          why, result: x.result === 'pending' ? 'open' : x.result, u: x.result === 'pending' ? null : u, t: new Date(x.start).getTime() + 3 * 36e5};
 }
-function lineOf(g) {   // [home spread, home price, away price]: the close once it exists, else the latest line we've seen
-  const c = (g.close || {}).spread;
-  if (c && c[0] != null) return {l: c, final: true};
-  const s = g.snaps && g.snaps.length ? g.snaps[g.snaps.length - 1] : null;
-  return s && s[1] != null ? {l: [s[1], s[2], s[3]], final: false} : null;
-}
-
-function build(sp, games) {
-  const T = {}, team = t => T[t.abbr] || (T[t.abbr] = {abbr: t.abbr, name: t.short || t.name, logo: t.logo, tally: 0, w: 0, l: 0, p: 0, g: 0});
-  const bets = [];
-  for (const g of games) {
-    const L = lineOf(g); if (!L) continue;
-    const H = team(g.home), A = team(g.away), hs = L.l[0];
-    const sig = [];
-    for (const [me, op] of [[H, A], [A, H]]) {
-      const r = me.w - me.l, why = `tally ${sgn(me.tally)}, ATS ${me.w}-${me.l}${me.p ? '-' + me.p : ''}`;
-      if (me.tally < 0 && r > 0) sig.push([me, `Take ${me.abbr}: ${why}`]);
-      else if (me.tally > 0 && r < 0) sig.push([op, `Fade ${me.abbr}: ${why}`]);
-    }
-    const zero = t => t.tally === 0 || t.w - t.l === 0;
-    const sides = new Set(sig.map(x => x[0].abbr));
-    if ([...sides].some(ab => zero(ab === H.abbr ? H : A))) sides.clear();
-    const done = g.state === 'final' && g.result && g.result.hs != null && L.final;
-    if (sides.size === 1) {
-      const pick = sig[0][0], home = pick === H, price = (home ? L.l[1] : L.l[2]) ?? -110;
-      const b = {sp, g, date: etDate(g.start), week: SPORTS[sp].week1 ? weekOf(sp, g.start) : null, pick, line: home ? hs : -hs, price,
-                 why: sig.map(x => x[1]).join(' · '), result: 'open', u: null, t: new Date(g.start).getTime() + 3 * 36e5};
-      if (done) { const cov = (g.result.hs - g.result.as + hs) * (home ? 1 : -1);
-        b.result = cov > 0 ? 'win' : cov < 0 ? 'loss' : 'push'; b.u = cov > 0 ? win(price) : cov < 0 ? -1 : 0; }
-      else if (g.state !== 'pre') b.result = 'live';
-      bets.push(b);
-    }
-    if (done) {
-      const cov = g.result.hs - g.result.as + hs;
-      H.tally += cov; A.tally -= cov; H.g++; A.g++;
-      if (cov > 0) { H.w++; A.l++; } else if (cov < 0) { H.l++; A.w++; } else { H.p++; A.p++; }
-    }
-  }
-  return {teams: Object.values(T).filter(t => t.g), bets};
-}
-
 function summ(bs) { const s = {w: 0, l: 0, p: 0, u: 0, n: 0, risk: 0, open: 0};
   for (const b of bs) { if (b.u == null) { s.open++; continue; } s.n++; s.u += b.u; if (b.result !== 'push') s.risk++;
     s[b.result === 'win' ? 'w' : b.result === 'loss' ? 'l' : 'p']++; }
   s.roi = s.risk ? s.u / s.risk : null; return s; }
-const allBets = () => SKEYS.flatMap(k => (D[k] || {bets: []}).bets);
+const allBets = () => D.bets;
 
 // ---- Results: the same chart as Cukey's Results tab ----
 function smoothPath(P) {   // rounded spline through every point
@@ -281,13 +225,13 @@ function fitBets(root) {   // a bet never gets cut off: shrink just that one unt
     let fs = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > el.clientWidth + 0.5 && fs > 7) { fs -= 0.5; el.style.fontSize = fs + 'px'; } });
 }
 function renderLog(m) {
-  const bs = LOGSP === 'all' ? allBets() : (D[LOGSP] || {bets: []}).bets, days = [...new Set(bs.map(b => b.date))].sort().reverse();
+  const bs = allBets(), days = [...new Set(bs.map(b => b.date))].sort().reverse();
   const today = todayET(), openDay = days.includes(today) ? today : (days.find(d => d < today) || days[0]);
-  let h = `<div class="chips">${['all', ...SKEYS].map(k => `<button data-k="${k}" class="${LOGSP === k ? 'on' : ''}">${k === 'all' ? 'All' : SPORTS[k].label}</button>`).join('')}</div>`;
+  let h = upHTML();
   h += days.map(d => {
     const v = bs.filter(b => b.date === d).sort((a, b) => a.g.start.localeCompare(b.g.start) || a.sp.localeCompare(b.sp)), s = summ(v), g = s.n;
     const dc = d === today ? 'dpend' : '';   // only today's box gets an outline (gold)
-    const wk = v[0] && v[0].week != null && LOGSP !== 'all' ? ` <span style="color:var(--muted);font-weight:500">· Week ${v[0].week}</span>` : '';
+    const wk = '';
     return `<details class="day ${dc}" ${d === openDay || (s.open && d >= today) ? 'open' : ''}><summary><span>${dayName(d)}${wk}</span><span class="${g ? cls(s.u) : ''}">${g ? recTxt(s) + ' · ' + sgnP(s.u) + 'u' : ''}${s.open ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.open} pending</span>` : ''}</span></summary>
       <table class="blt"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Units</th></tr>
       ${v.map(b => { const gr = b.u != null, tv = Array.isArray(b.g.tv) ? b.g.tv[0] : b.g.tv;
@@ -298,24 +242,27 @@ function renderLog(m) {
   m.innerHTML = h + (days.length ? '' : '<div class="panel"><div class="empty">No bets yet.</div></div>');
   fitBets(m);
   m.querySelectorAll('details.day').forEach(d => d.addEventListener('toggle', () => fitBets(d)));
-  m.querySelectorAll('.chips button').forEach(b => b.onclick = () => { LOGSP = b.dataset.k; keep('ats_logsp', LOGSP); renderLog(m); });
+}
+function upHTML() {   // tonight's NBA games: where each stands now (bets lock at the last scan before tip)
+  if (!UP.length) return '';
+  const row = x => { const side = x.side === 'home' ? x.home : x.away, ln_ = x.side === 'home' ? x.now : -x.now;
+    const st = !x.enough ? '<span class="mut">Few games</span>' : x.qualifies ? '<span style="color:var(--gold);font-weight:700">Bet</span>'
+      : x.value > 2 ? '<span class="mut">Moved away</span>' : '<span class="mut">No value</span>';
+    return `<tr class="bl p"><td class="l">${new Date(x.start).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}<span class="tv">${x.tv || '&nbsp;'}</span></td>
+      <td class="bc l"><span class="bt" style="color:#fff">${x.away} @ ${x.home}</span><span class="tm2">fair ${ln(x.fair)} · ${ln(x.open)} → ${ln(x.now)}</span></td>
+      <td>${x.value > 0 ? side + ' ' + x.value : '—'}</td><td style="font-size:11.5px">${st}</td></tr>`; };
+  return `<details class="day dpend" open><summary><span>Tonight</span><span style="color:var(--muted)">${UP.length} game${UP.length === 1 ? '' : 's'}</span></summary>
+    <table class="blt up4"><tr><th class="l">Tip</th><th class="l">Game</th><th>Value</th><th>Status</th></tr>${UP.map(row).join('')}</table></details>`;
 }
 
-// ---- Ratings ----
+// ---- Ratings: the NBA ratings our fair lines come from ----
 function renderRate(m) {
-  const ts = (D[RATESP] || {teams: []}).teams.slice().sort(SORT === 'tally' ? (a, b) => b.tally - a.tally || (b.w - b.l) - (a.w - a.l)
-                                                                          : (a, b) => (b.w - b.l) - (a.w - a.l) || b.tally - a.tally);
-  m.innerHTML = `<div class="chips">${SKEYS.map(k => `<button data-k="${k}" class="${RATESP === k ? 'on' : ''}">${SPORTS[k].label}</button>`).join('')}</div>
-    <div class="sortb"><button data-s="tally" class="${SORT === 'tally' ? 'on' : ''}">Sort by spread tally</button><button data-s="ats" class="${SORT === 'ats' ? 'on' : ''}">Sort by ATS record</button></div>
-    <div class="panel" style="padding:4px 12px"><table class="t"><colgroup><col style="width:11%"><col style="width:35%"><col style="width:26%"><col style="width:28%"></colgroup>
-    <tr><th class="l">#</th><th class="l">Team</th><th>Spread tally</th><th>ATS</th></tr>
-    ${ts.map((t, i) => { const r = t.w - t.l; return `<tr><td class="l mut">${i + 1}</td><td class="l" style="font-weight:700">${logo(t.logo)} ${t.abbr}</td>
-      <td class="${cls(t.tally)}" style="font-weight:700">${sgn(t.tally)}</td>
-      <td><span class="${cls(r)}" style="font-weight:700">${r > 0 ? '+' : ''}${r}</span> <span class="mut">(${t.w}-${t.l}${t.p ? '-' + t.p : ''})</span></td></tr>`; }).join('') || '<tr><td class="l mut" colspan="4">No games yet.</td></tr>'}</table></div>
-    <div class="legend">Spread tally: every game's point margin plus the team's closing spread, added up. ATS: +1 a cover, −1 a miss, 0 a push. Games with no line don't count.
-      Bets: take a team with a negative tally and a winning ATS record; fade a team with a positive tally and a losing ATS record. Never on a team at 0 on either.</div>`;
-  m.querySelectorAll('.chips button').forEach(b => b.onclick = () => { RATESP = b.dataset.k; keep('ats_ratesp', RATESP); renderRate(m); });
-  m.querySelectorAll('.sortb button').forEach(b => b.onclick = () => { SORT = b.dataset.s; renderRate(m); });
+  const f1 = v => v == null ? '—' : Number(v).toFixed(1);
+  m.innerHTML = `<div class="panel" style="padding:4px 10px"><table class="t" style="font-size:12px"><colgroup><col style="width:8%"><col style="width:21%"><col style="width:13%"><col style="width:15%"><col style="width:15%"><col style="width:13%"><col style="width:15%"></colgroup>
+    <tr><th class="l">#</th><th class="l">Team</th><th>EM</th><th>Off</th><th>Def</th><th>Pace</th><th>Elo</th></tr>
+    ${RATE.map(t => `<tr><td class="l mut">${t.rk}</td><td class="l" style="font-weight:700">${logo(t.logo)} ${t.abbr}<span class="mut" style="display:block;font-size:10px;font-weight:500">${t.w}-${t.l}</span></td>
+      <td class="${cls(t.em)}" style="font-weight:700">${sgn(t.em)}</td><td>${f1(t.o)}</td><td>${f1(t.d)}</td><td>${f1(t.pace)}</td><td class="mut">${t.elo ?? '—'}</td></tr>`).join('') || '<tr><td class="l mut" colspan="7">No ratings yet.</td></tr>'}</table></div>
+    <div class="legend">EM = points per 100 possessions better than an average team, adjusted for opponents (Off minus Def). Our fair spread comes from these plus Elo, luck, schedule strength and home court.</div>`;
 }
 
 function render() {
@@ -327,15 +274,12 @@ function render() {
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; keep('ats_tab', TAB); render(); window.scrollTo(0, 0); });
 
 async function load() {
-  const out = {};
-  await Promise.all(SKEYS.map(async sp => {
-    const parts = await Promise.all(months(sp).map(mo => fetch(SRC(sp, mo)).then(r => r.ok ? r.json() : {}).catch(() => ({}))));
-    const games = parts.flatMap(p => Object.values(p || {})).filter(g => g && g.start >= SPORTS[sp].start).sort((a, b) => a.start.localeCompare(b.start));
-    out[sp] = build(sp, games);
-  }));
-  D = out;
+  let x = null;
+  try { x = await fetch('nba.json?t=' + Math.floor(Date.now() / 6e4)).then(r => r.ok ? r.json() : null); } catch (e) {}
+  if (!x) { document.getElementById('meta').textContent = 'No data yet'; D = {bets: []}; render(); return; }
+  D = {bets: (x.bets || []).map(fromJSON)}; UP = x.upcoming || []; RATE = x.ratings || [];
   const s = summ(allBets());
-  document.getElementById('meta').innerHTML = `Updated <b>${new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</b><br>Season <b>${recTxt(s)}</b> <b class="${cls(s.u)}">${sgnP(s.u)}u</b>`;
+  document.getElementById('meta').innerHTML = `Updated <b>${new Date(x.updated).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</b><br>NBA <b>${recTxt(s)}</b> <b class="${cls(s.u)}">${sgnP(s.u)}u</b>`;
   render();
 }
 render(); load(); setInterval(load, 15 * 60 * 1000);
