@@ -72,9 +72,30 @@ details.wk.open{border-color:rgba(255,214,10,.55)}details.wk.open .t{color:var(-
 .spb .spn{color:var(--muted);font-weight:600;white-space:nowrap}.spb .spr{display:grid;grid-template-columns:62px 72px auto 50px;align-items:baseline;justify-items:end;column-gap:6px;font-weight:600}
 .spb .spr .w{color:var(--text)}.spb .spr .lb{color:var(--muted);font-size:10.5px;font-weight:600;margin-left:6px}
 .panel h3{font-size:14px;font-weight:650;margin-bottom:6px}
+.spk{background:none;border:0;color:#fff;font:700 13.5px inherit;font-family:inherit;padding:4px 10px;margin-left:-10px;border-radius:999px;cursor:pointer}
+.spk.on{background:var(--gold);color:#000}
 .chips{display:flex;gap:6px;margin:0 2px 10px;flex-wrap:wrap}.chips button{background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font:600 12px inherit;font-family:inherit;cursor:pointer}
 .chips button.on{color:#000;background:#f2f2f4;border-color:#f2f2f4}
 .sp{color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:.4px;border:1px solid var(--line);border-radius:5px;padding:1px 4px;margin-right:4px}
+details.day{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+details.day>summary{list-style:none;cursor:pointer;padding:13px 14px;display:flex;justify-content:space-between;font-weight:650;font-size:14px}
+details.day>summary::-webkit-details-marker{display:none}
+details.day.dup{border-color:var(--green)}details.day.ddn{border-color:var(--red)}details.day.dpend{border-color:var(--gold)}
+.blt{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums}
+.blt th,.blt td{padding:8px 3px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blt th{color:var(--muted);font-weight:600}
+.blt th.l,.blt td.l{text-align:left}
+.blt th:first-child,.blt td:first-child{padding-left:14px}
+.blt th:nth-child(1){width:27%}.blt th:nth-child(2){width:37%}.blt th:nth-child(3){width:17%}.blt th:nth-child(4){width:19%}
+.blt td.bc{white-space:nowrap}.blt tr.bl td{height:34px;vertical-align:middle;border-bottom:2px solid var(--card)}
+.blt .tm2,.blt .tv{display:block;font-size:10px;color:var(--muted);font-weight:500;margin-top:1px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.blt td.bc .bt{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip;color:var(--gold);font-weight:700;font-size:13px}
+tr.bl.p td{background:rgba(255,214,10,.07)}tr.bl.r-win td{background:rgba(0,200,5,.13)}tr.bl.r-loss td{background:rgba(255,80,0,.13)}tr.bl.r-push td{background:rgba(255,255,255,.05)}
+tr.bl.r-win td.bc .bt{color:var(--green)}tr.bl.r-loss td.bc .bt{color:var(--red)}
+.blt tr.bl td:last-child{position:relative;padding-right:6px}.blt th:last-child{padding-right:6px}
+.blt tr.bl td:last-child::before{content:'';position:absolute;top:0;bottom:0;right:0;left:6px;border-radius:5px 0 0 5px;background:rgba(255,214,10,.07)}
+.blt tr.bl.r-win td:last-child::before{background:rgba(0,200,5,.10)}.blt tr.bl.r-loss td:last-child::before{background:rgba(255,80,0,.10)}
+.blt tr.bl td:last-child>span.u{position:relative;font-weight:700}
 @media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.big{font-size:30px}}
 </style>
 </head>
@@ -108,7 +129,7 @@ const SKEYS = ['nfl', 'nba', 'ncaaf', 'ncaab'];
 const SRC = (sp, m) => `https://raw.githubusercontent.com/michaelmoshier1-rgb/cukey/main/data/games/${sp}/${m}.json?t=${Math.floor(Date.now() / 3e5)}`;
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const kept = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
-let TAB = kept('ats_tab', 'res'), RNG = 'ALL', LOGSP = kept('ats_logsp', 'all'), RATESP = kept('ats_ratesp', 'nfl'), SORT = 'tally', D = null;
+let TAB = kept('ats_tab', 'res'), RNG = 'ALL', RESSP = null, LOGSP = kept('ats_logsp', 'all'), RATESP = kept('ats_ratesp', 'nfl'), SORT = 'tally', D = null;
 const RANGES = ['1D', '1W', '1M', '3M', 'YTD', 'ALL'];
 
 const am = p => p == null ? '' : (p > 0 ? '+' + Math.round(p) : String(Math.round(p)));
@@ -204,7 +225,7 @@ function drawPL(all) {
   const setHead = (chg, risk) => { hv.textContent = sgnP(chg) + 'u'; const roi = risk ? chg / risk : null;
     hr_.className = 'roi'; hr_.innerHTML = roi == null ? '' : `<span class="rl">ROI</span> <span class="${cls(roi)}">${sgn(roi * 100, 1)}%</span>`; };
   const T = summ(all.filter(b => b.date === todayET())), tc = Math.abs(T.u) < 5e-4 ? 'flat' : T.u > 0 ? 'up' : 'down';
-  hc.className = 'chg ' + tc; hc.innerHTML = `<i>${tc === 'down' ? '▼' : '▲'}</i>${sgnP(T.u)}u (${recTxt(T)}) <span>Today</span>`;
+  hc.className = 'chg ' + tc; hc.innerHTML = `<i>${tc === 'down' ? '▼' : '▲'}</i>${sgnP(T.u)}u (${recTxt(T)}) <span>Today${RESSP ? ' · ' + SPORTS[RESSP].label : ''}</span>`;
   setHead(cur - base, riskTo(inR.length));
   document.querySelectorAll('.rng button').forEach(b => { b.style.background = b.dataset.r === RNG ? col : ''; b.classList.toggle('on', b.dataset.r === RNG); });
   const hb = document.querySelector('.hero'); if (hb) hb.className = 'hero ' + (cur - base >= -1e-9 ? 'up' : 'down');
@@ -237,44 +258,46 @@ function drawPL(all) {
   hit.addEventListener('mouseleave', out); hit.addEventListener('touchend', out);
 }
 function renderResults(m) {
-  const all = allBets();
+  const all = allBets(), shown = RESSP ? all.filter(b => b.sp === RESSP) : all;   // tap a sport: the chart shows just that sport
   const pcS = v => v == null ? '<span class="mut">—</span>' : `<span class="${cls(v)}">${sgn(v * 100, 1)}%</span>`;
   let h = `<div class="hero"><div class="bg"><span id="hv"></span><span class="roi" id="hr"></span></div>
     <div class="chg" id="hc"></div><div id="c1"></div>
     <div class="rng">${RANGES.map(r => `<button data-r="${r}">${r}</button>`).join('')}</div></div>`;
   h += `<div class="panel spb"><h3>By sport</h3>` + SKEYS.map((k, i) => ({k, i, s: summ(all.filter(b => b.sp === k))})).sort((a, b) => b.s.u - a.s.u || a.i - b.i).map(({k, s}) =>
-    `<div class="drow"><span class="spn">${SPORTS[k].label}${s.open ? ` <span class="rec">${s.open} open</span>` : ''}</span><span class="spr"><b class="${s.n ? cls(s.u) : ''}">${sgnP(s.u)}u</b><b class="w">${recTxt(s)}</b><span class="lb">ROI</span>${pcS(s.roi)}</span></div>`).join('') + `</div>`;
+    `<div class="drow"><span class="spn"><button class="spk${RESSP === k ? ' on' : ''}" data-k="${k}">${SPORTS[k].label}</button></span><span class="spr"><b class="${s.n ? cls(s.u) : ''}">${sgnP(s.u)}u</b><b class="w">${recTxt(s)}</b><span class="lb">ROI</span>${pcS(s.roi)}</span></div>`).join('') + `</div>`;
   const days = [...new Set(all.map(b => b.date))].sort().reverse();
   h += `<div class="panel"><h3>Daily P&L</h3>` + (days.length ? days.map(d => { const s = summ(all.filter(b => b.date === d));
     return `<div class="drow"><span>${dayName(d)}<span class="rec">${recTxt(s)}${s.open ? ' · ' + s.open + ' open' : ''}</span></span><b class="${s.n ? cls(s.u) : ''}">${s.n ? sgnP(s.u) + 'u' : '<span class="mut" style="font-weight:500">open</span>'}</b></div>`; }).join('')
     : '<div class="empty">No bets yet.</div>') + `</div>`;
   m.innerHTML = h;
   m.querySelectorAll('.rng button').forEach(b => b.onclick = () => { RNG = b.dataset.r; renderResults(m); });
-  drawPL(all);
+  m.querySelectorAll('.spk').forEach(b => b.onclick = () => { RESSP = RESSP === b.dataset.k ? null : b.dataset.k; renderResults(m); });
+  drawPL(shown);
 }
 
-// ---- Bet Log ----
-function betRow(b, showSp) {
-  const g = b.g, mu = `${showSp ? `<span class="sp">${SPORTS[b.sp].label}</span>` : ''}${logo(g.away.logo)}${g.away.abbr}<span class="at">@</span>${logo(g.home.logo)}${g.home.abbr}`;
-  const r = b.result === 'open' ? '<span class="flat" style="color:var(--gold)">Open</span>' : b.result === 'live' ? '<span style="color:var(--gold)">Live</span>'
-    : `<span class="${cls(b.u)}">${b.result === 'win' ? 'W' : b.result === 'loss' ? 'L' : 'P'} ${sgnP(b.u)}u</span>`;
-  return `<div class="bet"><div class="who"><div class="mu">${mu}</div><div class="why">${tm(g.start)} · ${b.why}</div></div>
-    <div class="pk"><div class="b">${b.pick.abbr} ${ln(b.line)} <span style="color:#fff;font-weight:700">${am(b.price)}</span></div><div class="r">${r}</div></div></div>`;
+// ---- Bet Log: laid out like Bet Slip's ----
+function fitBets(root) {   // a bet never gets cut off: shrink just that one until it fits
+  root.querySelectorAll('td.bc .bt').forEach(el => { el.style.fontSize = ''; if (!el.clientWidth) return;
+    let fs = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > el.clientWidth + 0.5 && fs > 7) { fs -= 0.5; el.style.fontSize = fs + 'px'; } });
 }
 function renderLog(m) {
-  const bs = LOGSP === 'all' ? allBets() : (D[LOGSP] || {bets: []}).bets, foot = LOGSP === 'nfl' || LOGSP === 'ncaaf';
-  const key = b => foot ? 'W' + String(b.week).padStart(2, '0') : b.date, label = k => foot ? (k === 'W00' ? 'Week 0' : 'Week ' + Number(k.slice(1))) : dayName(k);
-  const open = bs.filter(b => b.u == null).sort((a, b) => a.g.start.localeCompare(b.g.start)), grp = {};
-  for (const b of bs) if (b.u != null) (grp[key(b)] = grp[key(b)] || []).push(b);
-  const ks = Object.keys(grp).sort().reverse();
+  const bs = LOGSP === 'all' ? allBets() : (D[LOGSP] || {bets: []}).bets, days = [...new Set(bs.map(b => b.date))].sort().reverse();
+  const today = todayET(), openDay = days.includes(today) ? today : (days.find(d => d < today) || days[0]);
   let h = `<div class="chips">${['all', ...SKEYS].map(k => `<button data-k="${k}" class="${LOGSP === k ? 'on' : ''}">${k === 'all' ? 'All' : SPORTS[k].label}</button>`).join('')}</div>`;
-  if (open.length) h += `<details class="wk open" open><summary><span class="t">Open bets</span><span class="s" style="color:var(--gold)">${open.length}</span><span class="chev">›</span></summary>
-    <div class="bets">${open.map(b => betRow(b, LOGSP === 'all')).join('')}</div></details>`;
-  h += ks.map((k, i) => { const v = grp[k].sort((a, b) => a.g.start.localeCompare(b.g.start)), s = summ(v);
-    return `<details class="wk" ${i === 0 && !open.length ? 'open' : ''}><summary><span class="t">${label(k)}</span><span class="s ${cls(s.u)}">${recTxt(s)} · ${sgnP(s.u)}u</span><span class="chev">›</span></summary>
-      <div class="bets">${v.map(b => betRow(b, LOGSP === 'all')).join('')}</div></details>`; }).join('');
-  if (!open.length && !ks.length) h += '<div class="empty">No bets yet.</div>';
-  m.innerHTML = h + `<div class="legend">Lines are DraftKings' closing spread; open bets show the current line until tip/kickoff. 1 unit a bet.</div>`;
+  h += days.map(d => {
+    const v = bs.filter(b => b.date === d).sort((a, b) => a.g.start.localeCompare(b.g.start) || a.sp.localeCompare(b.sp)), s = summ(v), g = s.n;
+    const dc = d === today ? 'dpend' : '';   // only today's box gets an outline (gold)
+    const wk = v[0] && v[0].week != null && LOGSP !== 'all' ? ` <span style="color:var(--muted);font-weight:500">· Week ${v[0].week}</span>` : '';
+    return `<details class="day ${dc}" ${d === openDay || (s.open && d >= today) ? 'open' : ''}><summary><span>${dayName(d)}${wk}</span><span class="${g ? cls(s.u) : ''}">${g ? recTxt(s) + ' · ' + sgnP(s.u) + 'u' : ''}${s.open ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.open} pending</span>` : ''}</span></summary>
+      <table class="blt"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Units</th></tr>
+      ${v.map(b => { const gr = b.u != null, tv = Array.isArray(b.g.tv) ? b.g.tv[0] : b.g.tv;
+        return `<tr class="bl ${gr ? 'r-' + b.result : 'p'}" title="${b.why}"><td class="l">${new Date(b.g.start).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}<span class="tv">${tv || '&nbsp;'}</span></td>
+          <td class="bc l"><span class="bt">${b.pick.abbr} ${ln(b.line)}</span><span class="tm2">${SPORTS[b.sp].label} · ${b.g.away.abbr} @ ${b.g.home.abbr}</span></td><td>${am(b.price)}</td>
+          <td class="${gr ? cls(b.u) : ''}"><span class="u" style="${gr ? '' : 'color:var(--muted);margin-right:9px'}">${gr ? sgnP(b.u) : '—'}</span></td></tr>`; }).join('')}
+      </table></details>`; }).join('');
+  m.innerHTML = h + (days.length ? '' : '<div class="panel"><div class="empty">No bets yet.</div></div>');
+  fitBets(m);
+  m.querySelectorAll('details.day').forEach(d => d.addEventListener('toggle', () => fitBets(d)));
   m.querySelectorAll('.chips button').forEach(b => b.onclick = () => { LOGSP = b.dataset.k; keep('ats_logsp', LOGSP); renderLog(m); });
 }
 
