@@ -56,6 +56,25 @@ details.wk.open{border-color:rgba(255,214,10,.55)}details.wk.open .t{color:var(-
 .sortb{display:flex;gap:6px;margin:0 2px 8px}.sortb button{background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font:600 12px inherit;font-family:inherit;cursor:pointer}
 .sortb button.on{color:#000;background:#f2f2f4;border-color:#f2f2f4}
 .legend{color:var(--muted);font-size:12px;line-height:1.5;margin:8px 4px 0}
+.hero{background:var(--card);border:1px solid var(--line);transition:border-color .2s;border-radius:14px;padding:14px 14px 10px;margin:4px 0 12px}
+.hero.up{border-color:rgba(0,200,5,.45)}.hero.down{border-color:rgba(255,80,0,.45)}
+.hero .bg{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#hv{font-size:34px;font-weight:700;letter-spacing:-.8px;line-height:1.05;color:var(--text)!important}
+.roi{font-size:15px;font-weight:700}#hr .rl{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.4px}
+.chg{font-size:15px;font-weight:700;margin:6px 0 10px}
+.chg i{font-style:normal;margin-right:6px;font-size:13px}.chg span{color:var(--muted);font-weight:500;margin-left:4px}
+#c1{margin:0 -4px;touch-action:pan-y}#c1 svg{display:block;width:100%;overflow:visible}
+.rng{display:flex;justify-content:space-between;margin-top:10px;padding:0 2px}
+.rng button{background:none;border:0;color:var(--muted);font:700 14px inherit;font-family:inherit;padding:6px 10px;border-radius:8px;cursor:pointer}
+.rng button.on{color:#000}
+.drow{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
+.drow:last-child{border-bottom:0}.drow .rec{color:var(--muted);font-size:12px;margin-left:8px}
+.spb .spn{color:var(--muted);font-weight:600;white-space:nowrap}.spb .spr{display:grid;grid-template-columns:62px 72px auto 50px;align-items:baseline;justify-items:end;column-gap:6px;font-weight:600}
+.spb .spr .w{color:var(--text)}.spb .spr .lb{color:var(--muted);font-size:10.5px;font-weight:600;margin-left:6px}
+.panel h3{font-size:14px;font-weight:650;margin-bottom:6px}
+.chips{display:flex;gap:6px;margin:0 2px 10px;flex-wrap:wrap}.chips button{background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font:600 12px inherit;font-family:inherit;cursor:pointer}
+.chips button.on{color:#000;background:#f2f2f4;border-color:#f2f2f4}
+.sp{color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:.4px;border:1px solid var(--line);border-radius:5px;padding:1px 4px;margin-right:4px}
 @media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.big{font-size:30px}}
 </style>
 </head>
@@ -67,7 +86,7 @@ details.wk.open{border-color:rgba(255,214,10,.55)}details.wk.open .t{color:var(-
 <nav id="tabs"><button data-t="res">Results</button><button data-t="log">Bet Log</button><button data-t="rate">Ratings</button></nav>
 <main id="main"></main>
 <script>
-/* ATS Tally: NFL spreads from a running against-the-spread tally per team.
+/* ATS Tally: NFL, NBA, NCAAF and NCAAB spreads from a running against-the-spread tally per team (each sport separate).
    After every final game, each team gets:
      spread tally  += (its point margin + its spread)      e.g. Lions +1.5 win by 3  ->  +4.5, Bears -4.5
      ATS record    += +1 cover / -1 no cover / 0 push
@@ -75,61 +94,77 @@ details.wk.open{border-color:rgba(255,214,10,.55)}details.wk.open .t{color:var(-
      TAKE a team  when its tally is negative and its ATS record is positive
      FADE a team  (bet its opponent) when its tally is positive and its ATS record is negative
    If the signals in a game point at both teams, no bet. If both point at the same team, one bet.
-   A team at exactly 0 on its tally or its ATS record is never bet on that game (no signal from it, and no bet on it by fading its opponent).
-   Lines: DraftKings' closing spread (Cukey records it), so tallies and grades use the number at kickoff.
-   Upcoming games show the current line. 1 unit a bet at the closing price. Data: Cukey's recorded NFL games. */
-const SPORT = 'nfl', SEASON_START = '2026-09-01', WEEK1 = '2026-09-08';   // week 1 = the week starting Tue Sep 8
-const SRC = m => `https://raw.githubusercontent.com/michaelmoshier1-rgb/cukey/main/data/games/${SPORT}/${m}.json?t=${Math.floor(Date.now() / 3e5)}`;
-let TAB = (() => { try { return localStorage.getItem('ats_tab') || 'res'; } catch (e) { return 'res'; } })();
-let SORT = 'tally', D = null;
+   A team at exactly 0 on its tally or its ATS record is never bet on that game.
+   Lines: DraftKings' closing spread (Cukey records it), so tallies and grades use the number at tip/kickoff; games
+   with no line don't count. Upcoming games show the current line. 1 unit a bet at the closing price.
+   Data: Cukey's recorded games (read straight from the cukey repo; nothing here writes anything). */
+const SPORTS = {
+  nfl:   {label: 'NFL',   start: '2026-09-01', week1: '2026-09-08'},   // football: grouped by week (Tue-Mon)
+  ncaaf: {label: 'NCAAF', start: '2026-08-20', week1: '2026-09-01'},   // Aug 29 = week 0
+  nba:   {label: 'NBA',   start: '2026-10-01'},
+  ncaab: {label: 'NCAAB', start: '2026-11-01'},
+};
+const SKEYS = ['nfl', 'nba', 'ncaaf', 'ncaab'];
+const SRC = (sp, m) => `https://raw.githubusercontent.com/michaelmoshier1-rgb/cukey/main/data/games/${sp}/${m}.json?t=${Math.floor(Date.now() / 3e5)}`;
+const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const kept = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+let TAB = kept('ats_tab', 'res'), RNG = 'ALL', LOGSP = kept('ats_logsp', 'all'), RATESP = kept('ats_ratesp', 'nfl'), SORT = 'tally', D = null;
+const RANGES = ['1D', '1W', '1M', '3M', 'YTD', 'ALL'];
 
 const am = p => p == null ? '' : (p > 0 ? '+' + Math.round(p) : String(Math.round(p)));
 const sgn = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const sgnP = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
 const ln = v => v == 0 ? 'PK' : (v > 0 ? '+' : '−') + Math.abs(v);
-const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
+const cls = v => v > 1e-9 ? 'up' : v < -1e-9 ? 'down' : 'flat';
 const win = p => p > 0 ? p / 100 : 100 / -p;
 const logo = u => u ? `<img class="lg" src="${u}" alt="" loading="lazy">` : '';
-const weekOf = s => Math.floor((new Date(s.slice(0, 10) + 'T12:00') - new Date(WEEK1 + 'T00:00')) / (7 * 864e5)) + 1;
+const pad = n => String(n).padStart(2, '0');
+const etDate = s => s.slice(0, 10);
+const todayET = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const weekOf = (sp, s) => Math.floor((new Date(etDate(s) + 'T12:00') - new Date(SPORTS[sp].week1 + 'T00:00')) / (7 * 864e5)) + 1;
 const tm = s => new Date(s).toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+const dayName = d => new Date(d + 'T12:00').toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'});
+const recTxt = s => `${s.w}-${s.l}${s.p ? '-' + s.p : ''}`;
 
-function months() {
-  const out = [], now = new Date(); let d = new Date(SEASON_START + 'T12:00');
+function months(sp) {
+  const out = [], now = new Date(); let d = new Date(SPORTS[sp].start + 'T12:00');
   while (d <= new Date(now.getFullYear(), now.getMonth() + 1, 28)) {
-    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); d = new Date(d.getFullYear(), d.getMonth() + 1, 15); }
+    out.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`); d = new Date(d.getFullYear(), d.getMonth() + 1, 15); }
   return out;
 }
 function lineOf(g) {   // [home spread, home price, away price]: the close once it exists, else the latest line we've seen
   const c = (g.close || {}).spread;
   if (c && c[0] != null) return {l: c, final: true};
-  const s = (g.snaps || [])[g.snaps ? g.snaps.length - 1 : 0];
+  const s = g.snaps && g.snaps.length ? g.snaps[g.snaps.length - 1] : null;
   return s && s[1] != null ? {l: [s[1], s[2], s[3]], final: false} : null;
 }
 
-function build(games) {
+function build(sp, games) {
   const T = {}, team = t => T[t.abbr] || (T[t.abbr] = {abbr: t.abbr, name: t.short || t.name, logo: t.logo, tally: 0, w: 0, l: 0, p: 0, g: 0});
   const bets = [];
   for (const g of games) {
     const L = lineOf(g); if (!L) continue;
     const H = team(g.home), A = team(g.away), hs = L.l[0];
-    const sig = [];   // [team bet on, reason]
+    const sig = [];
     for (const [me, op] of [[H, A], [A, H]]) {
-      const rec = me.w - me.l;
-      if (me.tally < 0 && rec > 0) sig.push([me, `Take ${me.abbr}: tally ${sgn(me.tally)}, ATS ${me.w}-${me.l}${me.p ? '-' + me.p : ''}`]);
-      else if (me.tally > 0 && rec < 0) sig.push([op, `Fade ${me.abbr}: tally ${sgn(me.tally)}, ATS ${me.w}-${me.l}${me.p ? '-' + me.p : ''}`]);
+      const r = me.w - me.l, why = `tally ${sgn(me.tally)}, ATS ${me.w}-${me.l}${me.p ? '-' + me.p : ''}`;
+      if (me.tally < 0 && r > 0) sig.push([me, `Take ${me.abbr}: ${why}`]);
+      else if (me.tally > 0 && r < 0) sig.push([op, `Fade ${me.abbr}: ${why}`]);
     }
-    const zero = t => t.tally === 0 || t.w - t.l === 0;      // a team at 0 on either metric is never bet that game
-    const sides = new Set(sig.map(s => s[0].abbr));
+    const zero = t => t.tally === 0 || t.w - t.l === 0;
+    const sides = new Set(sig.map(x => x[0].abbr));
     if ([...sides].some(ab => zero(ab === H.abbr ? H : A))) sides.clear();
     const done = g.state === 'final' && g.result && g.result.hs != null && L.final;
     if (sides.size === 1) {
-      const pick = sig[0][0], home = pick === H, line = home ? hs : -hs, price = home ? L.l[1] : L.l[2];
-      const b = {g, week: weekOf(g.start), pick, home, line, price: price ?? -110, why: sig.map(s => s[1]).join(' · '), result: 'open', u: null};
+      const pick = sig[0][0], home = pick === H, price = (home ? L.l[1] : L.l[2]) ?? -110;
+      const b = {sp, g, date: etDate(g.start), week: SPORTS[sp].week1 ? weekOf(sp, g.start) : null, pick, line: home ? hs : -hs, price,
+                 why: sig.map(x => x[1]).join(' · '), result: 'open', u: null, t: new Date(g.start).getTime() + 3 * 36e5};
       if (done) { const cov = (g.result.hs - g.result.as + hs) * (home ? 1 : -1);
-        b.result = cov > 0 ? 'win' : cov < 0 ? 'loss' : 'push'; b.u = cov > 0 ? win(b.price) : cov < 0 ? -1 : 0; }
+        b.result = cov > 0 ? 'win' : cov < 0 ? 'loss' : 'push'; b.u = cov > 0 ? win(price) : cov < 0 ? -1 : 0; }
       else if (g.state !== 'pre') b.result = 'live';
       bets.push(b);
     }
-    if (done) {   // update both teams after the game, from the closing line
+    if (done) {
       const cov = g.result.hs - g.result.as + hs;
       H.tally += cov; A.tally -= cov; H.g++; A.g++;
       if (cov > 0) { H.w++; A.l++; } else if (cov < 0) { H.l++; A.w++; } else { H.p++; A.p++; }
@@ -138,93 +173,150 @@ function build(games) {
   return {teams: Object.values(T).filter(t => t.g), bets};
 }
 
-function summ(bs) { const s = {w: 0, l: 0, p: 0, u: 0, n: 0};
-  for (const b of bs) if (b.u != null) { s.n++; s.u += b.u; s[b.result === 'win' ? 'w' : b.result === 'loss' ? 'l' : 'p']++; } return s; }
-const recTxt = s => `${s.w}-${s.l}${s.p ? '-' + s.p : ''}`;
+function summ(bs) { const s = {w: 0, l: 0, p: 0, u: 0, n: 0, risk: 0, open: 0};
+  for (const b of bs) { if (b.u == null) { s.open++; continue; } s.n++; s.u += b.u; if (b.result !== 'push') s.risk++;
+    s[b.result === 'win' ? 'w' : b.result === 'loss' ? 'l' : 'p']++; }
+  s.roi = s.risk ? s.u / s.risk : null; return s; }
+const allBets = () => SKEYS.flatMap(k => (D[k] || {bets: []}).bets);
 
-function chart(bs) {   // cumulative units, one point per graded bet
-  const pts = [0]; for (const b of bs) if (b.u != null) pts.push(pts[pts.length - 1] + b.u);
-  if (pts.length < 2) return '';
-  const W = 600, H = 170, L = 34, R = 8, T = 10, B = 18, lo = Math.min(0, ...pts), hi = Math.max(0, ...pts), pad = Math.max(1, (hi - lo) * .1);
-  const x = i => L + (W - L - R) * i / (pts.length - 1), y = v => T + (H - T - B) * (1 - (v - lo + pad) / (hi - lo + 2 * pad));
-  const step = Math.max(1, Math.ceil((hi - lo + 2 * pad) / 4));
-  let g = '';
-  for (let v = Math.ceil((lo - pad) / step) * step; v <= hi + pad; v += step)
-    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#555' : '#222'}" ${v === 0 ? 'stroke-dasharray="2 5"' : ''}/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${v > 0 ? '+' : ''}${v}u</text>`;
-  const last = pts[pts.length - 1], c = last > 0 ? 'var(--green)' : last < 0 ? 'var(--red)' : 'var(--gold)';
-  g += `<path d="${pts.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>`;
-  g += `<circle cx="${x(pts.length - 1)}" cy="${y(last)}" r="4" fill="${c}"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:12px">${g}</svg>`;
+// ---- Results: the same chart as Cukey's Results tab ----
+function smoothPath(P) {   // rounded spline through every point
+  if (P.length < 3) return P.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
+  const n = P.length, K = 0.4, f = v => v.toFixed(1), m = [];
+  for (let i = 0; i < n; i++) { const a = P[Math.max(i - 1, 0)], b = P[Math.min(i + 1, n - 1)];
+    m[i] = (b[1] - a[1]) / ((b[0] - a[0]) || 1e-9);
+    if (i > 0 && i < n - 1 && (P[i][1] - P[i - 1][1]) * (P[i + 1][1] - P[i][1]) <= 0) m[i] *= .35; }
+  let s = `M${f(P[0][0])},${f(P[0][1])}`;
+  for (let i = 0; i < n - 1; i++) { const [x0, y0] = P[i], [x1, y1] = P[i + 1], dx = (x1 - x0) * K;
+    s += `C${f(x0 + dx)},${f(y0 + m[i] * dx)} ${f(x1 - dx)},${f(y1 - m[i + 1] * dx)} ${f(x1)},${f(y1)}`; }
+  return s;
+}
+function drawPL(all) {
+  const el = document.getElementById('c1'), hv = document.getElementById('hv'), hc = document.getElementById('hc'), hr_ = document.getElementById('hr');
+  const ev = all.filter(b => b.u != null).map(b => ({t: Math.min(b.t, Date.now()), u: b.u, r: b.result === 'push' ? 0 : 1})).sort((a, b) => a.t - b.t);
+  const now = Date.now(), DAY = 864e5, mid = new Date(todayET() + 'T00:00').getTime(), first = ev.length ? ev[0].t : now;
+  const start = {'1D': mid, '1W': now - 7 * DAY, '1M': now - 30 * DAY, '3M': now - 91 * DAY,
+    'YTD': new Date(todayET().slice(0, 4) + '-01-01T00:00').getTime(), 'ALL': Math.min(first - 1, now - DAY)}[RNG];
+  const base = ev.filter(e => e.t < start).reduce((a, e) => a + e.u, 0), inR = ev.filter(e => e.t >= start && e.t <= now);
+  const pts = [{v: base, t: start}]; let cur = base; inR.forEach(e => { cur += e.u; pts.push({v: cur, t: e.t}); });
+  const N = Math.max(pts.length - 1, 1), col = cur - base >= -1e-9 ? 'var(--green)' : 'var(--red)';
+  const riskTo = k => inR.slice(0, k).reduce((a, e) => a + e.r, 0);
+  const setHead = (chg, risk) => { hv.textContent = sgnP(chg) + 'u'; const roi = risk ? chg / risk : null;
+    hr_.className = 'roi'; hr_.innerHTML = roi == null ? '' : `<span class="rl">ROI</span> <span class="${cls(roi)}">${sgn(roi * 100, 1)}%</span>`; };
+  const T = summ(all.filter(b => b.date === todayET())), tc = Math.abs(T.u) < 5e-4 ? 'flat' : T.u > 0 ? 'up' : 'down';
+  hc.className = 'chg ' + tc; hc.innerHTML = `<i>${tc === 'down' ? '▼' : '▲'}</i>${sgnP(T.u)}u (${recTxt(T)}) <span>Today</span>`;
+  setHead(cur - base, riskTo(inR.length));
+  document.querySelectorAll('.rng button').forEach(b => { b.style.background = b.dataset.r === RNG ? col : ''; b.classList.toggle('on', b.dataset.r === RNG); });
+  const hb = document.querySelector('.hero'); if (hb) hb.className = 'hero ' + (cur - base >= -1e-9 ? 'up' : 'down');
+  const W = el.clientWidth || 600, H = 230, Pd = 6;
+  let lo = Math.min(base, ...pts.map(p => p.v)), hi = Math.max(base, ...pts.map(p => p.v));
+  const pd = Math.max((hi - lo) * .15, .5); lo -= pd; hi += pd;
+  const x = i => Pd + (W - 2 * Pd) * (pts.length < 2 ? 1 : i / N), y = v => Pd + (H - 2 * Pd) * (1 - (v - lo) / (hi - lo));
+  let g = `<line x1="0" x2="${W}" y1="${y(base).toFixed(1)}" y2="${y(base).toFixed(1)}" stroke="#8a8a8a" stroke-width="1.6" stroke-dasharray="1.5 7" stroke-linecap="round"/>`;
+  const sv = (() => { const v = pts.map(p => p.v), n = v.length; if (n < 3) return v;   // display smoothing, ends pinned to real values
+    const SM = {'1D': [.5, 20], '1W': [.8, 16], '1M': [1.1, 12], '3M': [1.4, 10], 'YTD': [1.7, 8], 'ALL': [2, 7]}[RNG], sg = Math.max(SM[0], (n - 1) / SM[1]), r = Math.ceil(sg * 3);
+    const sm = v.map((_, i) => { let a = 0, w = 0; for (let j = i - r; j <= i + r; j++) { const k = Math.max(0, Math.min(n - 1, j)), q = Math.exp(-((j - i) ** 2) / (2 * sg * sg)); a += v[k] * q; w += q; } return a / w; });
+    const d0 = v[0] - sm[0], d1 = v[n - 1] - sm[n - 1]; return sm.map((s, i) => s + d0 + (d1 - d0) * i / (n - 1)); })();
+  const SP = smoothPath(sv.map((v, i) => [x(i), y(v)]));
+  { const fc = cur - base >= -1e-9 ? '#00c805' : '#ff5000', top = Math.min(...sv.map(v => y(v)));
+    g += `<defs><linearGradient id="plg" gradientUnits="userSpaceOnUse" x1="0" y1="${top.toFixed(1)}" x2="0" y2="${H}"><stop offset="0" stop-color="${fc}" stop-opacity=".32"/><stop offset="1" stop-color="${fc}" stop-opacity="0"/></linearGradient></defs>`;
+    g += `<path d="${SP}L${x(pts.length - 1).toFixed(1)},${H}L${x(0).toFixed(1)},${H}Z" fill="url(#plg)" stroke="none"/>`; }
+  g += `<path d="${SP}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  g += `<circle cx="${x(pts.length - 1).toFixed(1)}" cy="${y(cur).toFixed(1)}" r="5" fill="${col}"/>`;
+  if (!inR.length) g += `<text x="${W / 2}" y="${y(base) - 12}" text-anchor="middle">No bets graded ${RNG === '1D' ? 'yet today' : 'in this range'}</text>`;
+  g += `<line id="xh" y1="0" y2="${H}" stroke="#777" opacity="0"/><circle id="dd" r="5" fill="${col}" stroke="#000" stroke-width="2" opacity="0"/><rect id="hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Profit and loss">${g}</svg>`;
+  const svg = el.querySelector('svg'), xh = svg.querySelector('#xh'), dd = svg.querySelector('#dd');
+  const mv = e => { if (!inR.length) return; const r = svg.getBoundingClientRect(), px = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * W / r.width;
+    const k = Math.max(0, Math.min(N, Math.round((px - Pd) / (W - 2 * Pd) * N))), p = pts[k];
+    xh.setAttribute('x1', x(k)); xh.setAttribute('x2', x(k)); xh.setAttribute('opacity', 1); dd.setAttribute('cx', x(k)); dd.setAttribute('cy', y(sv[k])); dd.setAttribute('opacity', 1);
+    setHead(p.v - base, riskTo(k)); };
+  const out = () => { xh.setAttribute('opacity', 0); dd.setAttribute('opacity', 0); setHead(cur - base, riskTo(inR.length)); };
+  const hit = svg.querySelector('#hit');
+  hit.addEventListener('mousemove', mv); hit.addEventListener('touchstart', mv, {passive: true}); hit.addEventListener('touchmove', mv, {passive: true});
+  hit.addEventListener('mouseleave', out); hit.addEventListener('touchend', out);
+}
+function renderResults(m) {
+  const all = allBets();
+  const pcS = v => v == null ? '<span class="mut">—</span>' : `<span class="${cls(v)}">${sgn(v * 100, 1)}%</span>`;
+  let h = `<div class="hero"><div class="bg"><span id="hv"></span><span class="roi" id="hr"></span></div>
+    <div class="chg" id="hc"></div><div id="c1"></div>
+    <div class="rng">${RANGES.map(r => `<button data-r="${r}">${r}</button>`).join('')}</div></div>`;
+  h += `<div class="panel spb"><h3>By sport</h3>` + SKEYS.map((k, i) => ({k, i, s: summ(all.filter(b => b.sp === k))})).sort((a, b) => b.s.u - a.s.u || a.i - b.i).map(({k, s}) =>
+    `<div class="drow"><span class="spn">${SPORTS[k].label}${s.open ? ` <span class="rec">${s.open} open</span>` : ''}</span><span class="spr"><b class="${s.n ? cls(s.u) : ''}">${sgnP(s.u)}u</b><b class="w">${recTxt(s)}</b><span class="lb">ROI</span>${pcS(s.roi)}</span></div>`).join('') + `</div>`;
+  const days = [...new Set(all.map(b => b.date))].sort().reverse();
+  h += `<div class="panel"><h3>Daily P&L</h3>` + (days.length ? days.map(d => { const s = summ(all.filter(b => b.date === d));
+    return `<div class="drow"><span>${dayName(d)}<span class="rec">${recTxt(s)}${s.open ? ' · ' + s.open + ' open' : ''}</span></span><b class="${s.n ? cls(s.u) : ''}">${s.n ? sgnP(s.u) + 'u' : '<span class="mut" style="font-weight:500">open</span>'}</b></div>`; }).join('')
+    : '<div class="empty">No bets yet.</div>') + `</div>`;
+  m.innerHTML = h;
+  m.querySelectorAll('.rng button').forEach(b => b.onclick = () => { RNG = b.dataset.r; renderResults(m); });
+  drawPL(all);
 }
 
-function resultsHTML() {
-  const bs = D.bets, s = summ(bs), open = bs.filter(b => b.u == null).length;
-  const roi = s.n ? s.u / s.n * 100 : 0, pct = s.w + s.l ? s.w / (s.w + s.l) * 100 : 0;
-  const weeks = {}; for (const b of bs) (weeks[b.week] = weeks[b.week] || []).push(b);
-  const rows = Object.keys(weeks).map(Number).sort((a, b) => b - a).map(w => { const x = summ(weeks[w]), o = weeks[w].length - x.n;
-    return `<tr><td class="l">Week ${w}</td><td>${x.n ? recTxt(x) : '—'}${o ? ` <span class="mut">+${o} open</span>` : ''}</td><td class="${cls(x.u)}">${x.n ? sgn(x.u, 2) + 'u' : '—'}</td></tr>`; }).join('');
-  return `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px">
-      <div><div class="mut" style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">NFL ATS · season</div>
-        <div class="big ${cls(s.u)}">${sgn(s.u, 2)}u</div></div>
-      <div style="text-align:right"><div class="big" style="color:#fff">${recTxt(s)}</div><div class="mut" style="font-size:12px">${open ? open + ' open' : 'no open bets'}</div></div></div>
-    <div class="kpis"><div class="kpi"><div class="l">Record</div><div class="v">${recTxt(s)}</div></div>
-      <div class="kpi"><div class="l">Win %</div><div class="v">${s.w + s.l ? pct.toFixed(1) + '%' : '—'}</div></div>
-      <div class="kpi"><div class="l">Units</div><div class="v ${cls(s.u)}">${sgn(s.u, 2)}</div></div>
-      <div class="kpi"><div class="l">ROI</div><div class="v ${cls(roi)}">${s.n ? sgn(roi, 1) + '%' : '—'}</div></div></div>
-    ${chart(bs)}</div>
-    <div class="sec">By week</div><div class="panel" style="padding:4px 14px"><table class="t"><colgroup><col style="width:40%"><col style="width:35%"><col style="width:25%"></colgroup>
-      <tr><th class="l">Week</th><th>Record</th><th>Units</th></tr>${rows || '<tr><td class="l mut" colspan="3">No bets yet.</td></tr>'}</table></div>`;
-}
-
-function betRow(b) {
-  const g = b.g, mu = `${logo(g.away.logo)}${g.away.abbr}<span class="at">@</span>${logo(g.home.logo)}${g.home.abbr}`;
-  const r = b.result === 'open' ? '<span class="flat">Open</span>' : b.result === 'live' ? '<span class="flat">Live</span>'
-    : `<span class="${cls(b.u)}">${b.result === 'win' ? 'W' : b.result === 'loss' ? 'L' : 'P'} ${sgn(b.u, 2)}u</span>`;
+// ---- Bet Log ----
+function betRow(b, showSp) {
+  const g = b.g, mu = `${showSp ? `<span class="sp">${SPORTS[b.sp].label}</span>` : ''}${logo(g.away.logo)}${g.away.abbr}<span class="at">@</span>${logo(g.home.logo)}${g.home.abbr}`;
+  const r = b.result === 'open' ? '<span class="flat" style="color:var(--gold)">Open</span>' : b.result === 'live' ? '<span style="color:var(--gold)">Live</span>'
+    : `<span class="${cls(b.u)}">${b.result === 'win' ? 'W' : b.result === 'loss' ? 'L' : 'P'} ${sgnP(b.u)}u</span>`;
   return `<div class="bet"><div class="who"><div class="mu">${mu}</div><div class="why">${tm(g.start)} · ${b.why}</div></div>
     <div class="pk"><div class="b">${b.pick.abbr} ${ln(b.line)} <span style="color:#fff;font-weight:700">${am(b.price)}</span></div><div class="r">${r}</div></div></div>`;
 }
-function logHTML() {
-  const weeks = {}; for (const b of D.bets) (weeks[b.week] = weeks[b.week] || []).push(b);
-  const ks = Object.keys(weeks).map(Number).sort((a, b) => b - a);
-  if (!ks.length) return '<div class="empty">No bets yet.</div>';
-  return ks.map((w, i) => { const bs = weeks[w].sort((a, b) => a.g.start.localeCompare(b.g.start)), s = summ(bs), open = bs.some(b => b.u == null);
-    return `<details class="wk${open ? ' open' : ''}" ${i === 0 ? 'open' : ''}><summary><span class="t">Week ${w}${open ? ' · open bets' : ''}</span>
-      <span class="s ${s.n ? cls(s.u) : 'mut'}">${s.n ? recTxt(s) + ' · ' + sgn(s.u, 2) + 'u' : bs.length + ' bets'}</span><span class="chev">›</span></summary>
-      <div class="bets">${bs.map(betRow).join('')}</div></details>`; }).join('') +
-    `<div class="legend">Lines are DraftKings' closing spread; open bets show the current line until kickoff. 1 unit a bet.</div>`;
+function renderLog(m) {
+  const bs = LOGSP === 'all' ? allBets() : (D[LOGSP] || {bets: []}).bets, foot = LOGSP === 'nfl' || LOGSP === 'ncaaf';
+  const key = b => foot ? 'W' + String(b.week).padStart(2, '0') : b.date, label = k => foot ? (k === 'W00' ? 'Week 0' : 'Week ' + Number(k.slice(1))) : dayName(k);
+  const open = bs.filter(b => b.u == null).sort((a, b) => a.g.start.localeCompare(b.g.start)), grp = {};
+  for (const b of bs) if (b.u != null) (grp[key(b)] = grp[key(b)] || []).push(b);
+  const ks = Object.keys(grp).sort().reverse();
+  let h = `<div class="chips">${['all', ...SKEYS].map(k => `<button data-k="${k}" class="${LOGSP === k ? 'on' : ''}">${k === 'all' ? 'All' : SPORTS[k].label}</button>`).join('')}</div>`;
+  if (open.length) h += `<details class="wk open" open><summary><span class="t">Open bets</span><span class="s" style="color:var(--gold)">${open.length}</span><span class="chev">›</span></summary>
+    <div class="bets">${open.map(b => betRow(b, LOGSP === 'all')).join('')}</div></details>`;
+  h += ks.map((k, i) => { const v = grp[k].sort((a, b) => a.g.start.localeCompare(b.g.start)), s = summ(v);
+    return `<details class="wk" ${i === 0 && !open.length ? 'open' : ''}><summary><span class="t">${label(k)}</span><span class="s ${cls(s.u)}">${recTxt(s)} · ${sgnP(s.u)}u</span><span class="chev">›</span></summary>
+      <div class="bets">${v.map(b => betRow(b, LOGSP === 'all')).join('')}</div></details>`; }).join('');
+  if (!open.length && !ks.length) h += '<div class="empty">No bets yet.</div>';
+  m.innerHTML = h + `<div class="legend">Lines are DraftKings' closing spread; open bets show the current line until tip/kickoff. 1 unit a bet.</div>`;
+  m.querySelectorAll('.chips button').forEach(b => b.onclick = () => { LOGSP = b.dataset.k; keep('ats_logsp', LOGSP); renderLog(m); });
 }
 
-function rateHTML() {
-  const ts = D.teams.slice().sort(SORT === 'tally' ? (a, b) => b.tally - a.tally || (b.w - b.l) - (a.w - a.l)
-                                                    : (a, b) => (b.w - b.l) - (a.w - a.l) || b.tally - a.tally);
-  return `<div class="sortb"><button data-s="tally" class="${SORT === 'tally' ? 'on' : ''}">Sort by spread tally</button><button data-s="ats" class="${SORT === 'ats' ? 'on' : ''}">Sort by ATS record</button></div>
-    <div class="panel" style="padding:4px 12px"><table class="t"><colgroup><col style="width:10%"><col style="width:36%"><col style="width:27%"><col style="width:27%"></colgroup>
+// ---- Ratings ----
+function renderRate(m) {
+  const ts = (D[RATESP] || {teams: []}).teams.slice().sort(SORT === 'tally' ? (a, b) => b.tally - a.tally || (b.w - b.l) - (a.w - a.l)
+                                                                          : (a, b) => (b.w - b.l) - (a.w - a.l) || b.tally - a.tally);
+  m.innerHTML = `<div class="chips">${SKEYS.map(k => `<button data-k="${k}" class="${RATESP === k ? 'on' : ''}">${SPORTS[k].label}</button>`).join('')}</div>
+    <div class="sortb"><button data-s="tally" class="${SORT === 'tally' ? 'on' : ''}">Sort by spread tally</button><button data-s="ats" class="${SORT === 'ats' ? 'on' : ''}">Sort by ATS record</button></div>
+    <div class="panel" style="padding:4px 12px"><table class="t"><colgroup><col style="width:11%"><col style="width:35%"><col style="width:26%"><col style="width:28%"></colgroup>
     <tr><th class="l">#</th><th class="l">Team</th><th>Spread tally</th><th>ATS</th></tr>
     ${ts.map((t, i) => { const r = t.w - t.l; return `<tr><td class="l mut">${i + 1}</td><td class="l" style="font-weight:700">${logo(t.logo)} ${t.abbr}</td>
       <td class="${cls(t.tally)}" style="font-weight:700">${sgn(t.tally)}</td>
-      <td><span class="${cls(r)}" style="font-weight:700">${r > 0 ? '+' : ''}${r}</span> <span class="mut">(${t.w}-${t.l}${t.p ? '-' + t.p : ''})</span></td></tr>`; }).join('')}</table></div>
-    <div class="legend">Spread tally: every game's point margin plus the team's closing spread, added up. ATS: +1 a cover, −1 a miss, 0 a push.
+      <td><span class="${cls(r)}" style="font-weight:700">${r > 0 ? '+' : ''}${r}</span> <span class="mut">(${t.w}-${t.l}${t.p ? '-' + t.p : ''})</span></td></tr>`; }).join('') || '<tr><td class="l mut" colspan="4">No games yet.</td></tr>'}</table></div>
+    <div class="legend">Spread tally: every game's point margin plus the team's closing spread, added up. ATS: +1 a cover, −1 a miss, 0 a push. Games with no line don't count.
       Bets: take a team with a negative tally and a winning ATS record; fade a team with a positive tally and a losing ATS record. Never on a team at 0 on either.</div>`;
+  m.querySelectorAll('.chips button').forEach(b => b.onclick = () => { RATESP = b.dataset.k; keep('ats_ratesp', RATESP); renderRate(m); });
+  m.querySelectorAll('.sortb button').forEach(b => b.onclick = () => { SORT = b.dataset.s; renderRate(m); });
 }
 
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   const m = document.getElementById('main');
   if (!D) { m.innerHTML = '<div class="empty">Loading…</div>'; return; }
-  m.innerHTML = TAB === 'log' ? logHTML() : TAB === 'rate' ? rateHTML() : resultsHTML();
-  m.querySelectorAll('.sortb button').forEach(b => b.onclick = () => { SORT = b.dataset.s; render(); });
+  TAB === 'log' ? renderLog(m) : TAB === 'rate' ? renderRate(m) : renderResults(m);
 }
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; try { localStorage.setItem('ats_tab', TAB); } catch (e) {} render(); window.scrollTo(0, 0); });
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; keep('ats_tab', TAB); render(); window.scrollTo(0, 0); });
 
 async function load() {
-  const parts = await Promise.all(months().map(m => fetch(SRC(m)).then(r => r.ok ? r.json() : {}).catch(() => ({}))));
-  const games = parts.flatMap(p => Object.values(p || {})).filter(g => g && g.start >= SEASON_START).sort((a, b) => a.start.localeCompare(b.start));
-  D = build(games);
-  const s = summ(D.bets);
-  document.getElementById('meta').innerHTML = `Updated <b>${new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</b><br>Season <b>${recTxt(s)}</b> <b class="${cls(s.u)}">${sgn(s.u, 2)}u</b>`;
+  const out = {};
+  await Promise.all(SKEYS.map(async sp => {
+    const parts = await Promise.all(months(sp).map(mo => fetch(SRC(sp, mo)).then(r => r.ok ? r.json() : {}).catch(() => ({}))));
+    const games = parts.flatMap(p => Object.values(p || {})).filter(g => g && g.start >= SPORTS[sp].start).sort((a, b) => a.start.localeCompare(b.start));
+    out[sp] = build(sp, games);
+  }));
+  D = out;
+  const s = summ(allBets());
+  document.getElementById('meta').innerHTML = `Updated <b>${new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</b><br>Season <b>${recTxt(s)}</b> <b class="${cls(s.u)}">${sgnP(s.u)}u</b>`;
   render();
 }
 render(); load(); setInterval(load, 15 * 60 * 1000);
+
 </script>
 </body>
 </html>
