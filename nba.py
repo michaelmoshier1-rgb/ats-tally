@@ -158,6 +158,28 @@ def main():
             bets[g["id"]] = b
             made.append(b)
             notify(b)
+    # catch-up: GitHub sometimes skips the runs in the last 20 minutes before tip. A game that tipped in the last
+    # 12 hours with no bet is judged exactly as the last pre-tip scan would have judged it: same pre-game ratings,
+    # priced at Cukey's close (its last 15-minute reading before tip). No alert (the game has already started).
+    for g in games:
+        if g["id"] in bets:
+            continue
+        tip = parse_t(g["start"])
+        if not (now - timedelta(hours=12) <= tip <= now):
+            continue
+        c = (g.get("close") or {}).get("spread")
+        if not c or c[0] is None:
+            pre_tip = [s_ for s_ in (g.get("snaps") or []) if parse_t(s_[0]) <= tip]
+            c = cur_of(pre_tip[-1], "spread") if pre_tip else None
+        r = pre.get(g["id"])
+        if not c or c[0] is None or not r or r.get("n", 0) < MIN_GAMES:
+            continue
+        fr = S.fair(w, g, r, [0.0, 0.0])
+        hit = check(fr, opener(g), c)
+        if hit:
+            b = bet_rec(g, hit[0], c, "close (late run)", hit[1], hit[2], fr, False)
+            bets[g["id"]] = b
+            made.append(b)
     for b in bets.values():
         if b["result"] == "pending" and b["gid"] in by_id:
             grade(b, by_id[b["gid"]])

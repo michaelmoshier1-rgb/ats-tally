@@ -1,7 +1,10 @@
 name: nba
+# GitHub drops and delays scheduled runs (it skipped every run in the 20 minutes before a 6 PM tip on Dec 27), so
+# instead of one short run per 15 minutes this job stays up ~6 hours and runs nba.py itself every 15 minutes.
+# The hourly schedule only makes sure a new job is waiting when the current one ends (one runs, one waits).
 on:
   schedule:
-    - cron: "*/15 * * * *"      # every 15 minutes (GitHub can run these a few minutes late)
+    - cron: "11 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,7 +14,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Read-only copy of Cukey (code + NBA games only)
@@ -26,16 +29,21 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install numpy requests
-      - name: Price NBA games, lock and grade bets
+      - name: Price NBA games, lock and grade bets every 15 minutes
         env:
           TZ: America/New_York
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}   # phone push for each new bet (blank = off)
-        run: python nba.py
-      - name: Save
         run: |
           git config user.name "ats-bot"
           git config user.email "ats-bot@users.noreply.github.com"
-          git add docs/nba.json
-          git commit -m "nba update" || exit 0
-          for i in 1 2 3; do git pull --rebase -X ours && git push && exit 0; sleep 5; done
-          exit 1
+          end=$(( $(date +%s) + 340*60 ))
+          while [ $(date +%s) -lt $end ]; do
+            git -C cukey pull -q || true                 # newest Cukey lines and results
+            git pull -q --rebase -X theirs || true
+            python nba.py || true
+            git add docs/nba.json
+            if git commit -qm "nba update"; then
+              for i in 1 2 3; do git pull -q --rebase -X ours && git push -q && break; sleep 5; done
+            fi
+            now=$(date +%s); sleep $(( 900 - now % 900 + 120 ))     # ~2 min after each quarter hour (Cukey's lines land first)
+          done
