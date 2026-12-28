@@ -45,5 +45,5 @@ jobs:
             if git commit -qm "nba update"; then
               for i in 1 2 3; do git pull -q --rebase -X ours && git push -q && break; sleep 5; done
             fi
-            now=$(date +%s); sleep $(( 900 - now % 900 + 120 ))     # ~2 min after each quarter hour (Cukey's lines land first)
+            now=$(date +%s); sleep $(( 900 - now % 900 + 720 ))     # :12 :27 :42 :57 - locks land just before SplashMikey's +All alert run (:01 :16 :31 :46)
           done
